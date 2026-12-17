@@ -301,7 +301,7 @@ export default function HomePage() {
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 300 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md celestial-surface rounded-t-3xl p-5 pb-8 space-y-4"
+              className="w-full max-w-md celestial-surface rounded-t-3xl p-5 pb-8 pb-safe max-h-[85dvh] overflow-y-auto space-y-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">

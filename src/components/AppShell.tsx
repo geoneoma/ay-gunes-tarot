@@ -64,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="relative min-h-dvh flex flex-col">
+    <div className="isolate relative min-h-dvh flex flex-col">
       <CelestialBackdrop />
 
       {accessChecked && accessBlocked && (
@@ -134,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Mobile Container */}
       <main
-        className={`relative z-10 flex-1 w-full max-w-md mx-auto ${
+        className={`relative flex-1 w-full max-w-md mx-auto ${
           hideBottomBar ? "" : "pb-24"
         }`}
       >

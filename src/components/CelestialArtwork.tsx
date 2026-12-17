@@ -327,7 +327,7 @@ export function CelestialBackdrop() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 overflow-hidden z-0"
+      className="pointer-events-none fixed inset-0 overflow-hidden -z-10"
       aria-hidden="true"
     >
       {isDark ? (
