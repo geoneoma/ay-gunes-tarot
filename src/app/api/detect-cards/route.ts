@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { TAROT_DECK, findCardByName, getCardById } from "@/data/tarot-deck";
 import { isRequestAuthorized } from "@/lib/access-guard";
-import {
-  extractJsonFromText,
-  getGeminiClient,
-  getGeminiModel,
-} from "@/lib/gemini";
+import { runGeminiStructuredJson } from "@/lib/gemini";
+
+export const maxDuration = 60;
 
 interface DetectRequest {
   imageBase64?: string;
@@ -117,9 +115,6 @@ export async function POST(req: Request) {
   }
 
   try {
-    const ai = getGeminiClient();
-    const model = getGeminiModel();
-
     const prompt = [
       "Sen uzman bir Rider-Waite-Smith Tarot görsel tanıma asistanısın.",
       "Sana tek karede fiziksel Rider-Waite-Smith tarot kartlarının bulunduğu bir masa fotoğrafı gönderiliyor.",
@@ -138,10 +133,8 @@ export async function POST(req: Request) {
       VALID_CARD_LIST,
     ].join("\n");
 
-    const interaction = await ai.interactions.create({
-      model,
-      store: false,
-      input: [
+    const parsed = await runGeminiStructuredJson<RawDetectResponse>({
+      parts: [
         { type: "text", text: prompt },
         {
           type: "image",
@@ -149,14 +142,9 @@ export async function POST(req: Request) {
           mime_type: mimeType,
         },
       ],
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: DETECT_SCHEMA,
-      },
+      schema: DETECT_SCHEMA,
+      timeoutMs: 22000,
     });
-
-    const parsed = extractJsonFromText<RawDetectResponse>(interaction.output_text);
 
     const resolvedCards = (parsed.cards ?? [])
       .sort((a, b) => (a.positionOrder ?? 0) - (b.positionOrder ?? 0))

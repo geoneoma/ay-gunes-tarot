@@ -2,11 +2,9 @@ import { NextResponse } from "next/server";
 import { getSpreadById } from "@/data/spreads";
 import { getCardById } from "@/data/tarot-deck";
 import { isRequestAuthorized } from "@/lib/access-guard";
-import {
-  extractJsonFromText,
-  getGeminiClient,
-  getGeminiModel,
-} from "@/lib/gemini";
+import { runGeminiStructuredJson } from "@/lib/gemini";
+
+export const maxDuration = 60;
 
 interface CardPayload {
   cardId: string;
@@ -151,9 +149,6 @@ export async function POST(req: Request) {
     .join("\n");
 
   try {
-    const ai = getGeminiClient();
-    const model = getGeminiModel();
-
     if (mode === "followup") {
       const followUp = (body.followUpQuestion ?? "").trim();
       if (!followUp) {
@@ -187,22 +182,14 @@ export async function POST(req: Request) {
         .filter(Boolean)
         .join("\n");
 
-      const interaction = await ai.interactions.create({
-        model,
-        store: false,
-        system_instruction: SYSTEM_INSTRUCTION,
-        input: prompt,
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: FOLLOWUP_SCHEMA,
-        },
-      });
-
-      const parsed = extractJsonFromText<{
+      const parsed = await runGeminiStructuredJson<{
         answer: string;
         suggestedFollowUps: string[];
-      }>(interaction.output_text);
+      }>({
+        parts: [{ type: "text", text: prompt }],
+        systemInstruction: SYSTEM_INSTRUCTION,
+        schema: FOLLOWUP_SCHEMA,
+      });
 
       return NextResponse.json({
         answer: parsed.answer,
@@ -221,21 +208,11 @@ export async function POST(req: Request) {
       "`cardInsights` dizisinde yukarıdaki her kart için sırasıyla aynı `positionName`, Türkçe `cardName` ve `isReversed` bilgilerini koru.",
     ].join("\n");
 
-    const interaction = await ai.interactions.create({
-      model,
-      store: false,
-      system_instruction: SYSTEM_INSTRUCTION,
-      input: initialPrompt,
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: INITIAL_SCHEMA,
-      },
+    const parsed = await runGeminiStructuredJson<Record<string, unknown>>({
+      parts: [{ type: "text", text: initialPrompt }],
+      systemInstruction: SYSTEM_INSTRUCTION,
+      schema: INITIAL_SCHEMA,
     });
-
-    const parsed = extractJsonFromText<Record<string, unknown>>(
-      interaction.output_text
-    );
     return NextResponse.json(parsed);
   } catch (err) {
     console.error("interpret error:", err);

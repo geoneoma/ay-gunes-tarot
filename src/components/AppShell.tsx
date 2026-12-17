@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Mobile Container */}
       <main
         className={`relative flex-1 w-full max-w-md mx-auto ${
-          hideBottomBar ? "" : "pb-24"
+          hideBottomBar ? "" : "pb-28"
         }`}
       >
         {children}

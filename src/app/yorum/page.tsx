@@ -62,36 +62,59 @@ export default function InterpretationPage() {
     setInitialError(null);
 
     try {
-      const res = await fetch("/api/interpret", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "initial",
-          spreadId,
-          question,
-          cards: cards.map((c) => ({
-            cardId: c.card.id,
-            isReversed: c.isReversed,
-            positionName: c.positionName,
-          })),
-        }),
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
+      let res: Response;
+      try {
+        res = await fetch("/api/interpret", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: "initial",
+            spreadId,
+            question,
+            cards: cards.map((c) => ({
+              cardId: c.card.id,
+              isReversed: c.isReversed,
+              positionName: c.positionName,
+            })),
+          }),
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
-      const data = (await res.json()) as InterpretationResult & {
-        error?: string;
-      };
+      const rawText = await res.text();
+      let data: Partial<InterpretationResult> & { error?: string } = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          res.ok
+            ? "Sunucudan beklenmeyen yanıt alındı."
+            : `Sunucu zaman aşımı veya hata (${res.status}). Lütfen Tekrar Dene butonuna bas.`
+        );
+      }
+
       if (!res.ok) {
         throw new Error(data.error || "Yorum oluşturulamadı.");
       }
 
-      setReadingResult(data);
+      setReadingResult(data as InterpretationResult);
       triggerRevealChime(soundAndHaptics);
     } catch (err) {
-      setInitialError(
-        err instanceof Error
-          ? err.message
-          : "Yorum alınırken bir sorun oluştu."
-      );
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setInitialError(
+          "Yorumlama zaman aşımına uğradı. Lütfen Tekrar Dene butonuna bas."
+        );
+      } else {
+        setInitialError(
+          err instanceof Error
+            ? err.message
+            : "Yorum alınırken bir sorun oluştu."
+        );
+      }
     } finally {
       setLoadingInitial(false);
     }
@@ -120,29 +143,47 @@ export default function InterpretationPage() {
     }, 60);
 
     try {
-      const res = await fetch("/api/interpret", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "followup",
-          spreadId,
-          question,
-          cards: cards.map((c) => ({
-            cardId: c.card.id,
-            isReversed: c.isReversed,
-            positionName: c.positionName,
-          })),
-          previousReading: reading ?? undefined,
-          chatHistory: chatMessages,
-          followUpQuestion: query,
-        }),
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
+      let res: Response;
+      try {
+        res = await fetch("/api/interpret", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: "followup",
+            spreadId,
+            question,
+            cards: cards.map((c) => ({
+              cardId: c.card.id,
+              isReversed: c.isReversed,
+              positionName: c.positionName,
+            })),
+            previousReading: reading ?? undefined,
+            chatHistory: chatMessages,
+            followUpQuestion: query,
+          }),
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
-      const data = (await res.json()) as {
+      const rawText = await res.text();
+      let data: {
         answer?: string;
         suggestedFollowUps?: string[];
         error?: string;
-      };
+      } = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          res.ok
+            ? "Sunucudan beklenmeyen yanıt alındı."
+            : `Sunucu hatası (${res.status}). Lütfen tekrar dene.`
+        );
+      }
 
       if (!res.ok || !data.answer) {
         throw new Error(data.error || "Yanıt alınamadı.");
@@ -156,9 +197,13 @@ export default function InterpretationPage() {
         chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
       }, 80);
     } catch (err) {
-      setFollowUpError(
-        err instanceof Error ? err.message : "Devam sorusu yanıtlanamadı."
-      );
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setFollowUpError("Yanıt zaman aşımına uğradı. Lütfen tekrar dene.");
+      } else {
+        setFollowUpError(
+          err instanceof Error ? err.message : "Devam sorusu yanıtlanamadı."
+        );
+      }
     } finally {
       setSendingFollowUp(false);
     }
@@ -618,7 +663,7 @@ export default function InterpretationPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/70 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/75 backdrop-blur-sm"
             onClick={() => setZoomedCard(null)}
           >
             <motion.div

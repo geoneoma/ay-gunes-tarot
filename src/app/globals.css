@@ -5,7 +5,7 @@
   --bg-primary: #0c1021;
   --bg-surface: #141a35;
   --bg-elevated: #1c2447;
-  --bg-glass: rgba(20, 26, 53, 0.84);
+  --bg-glass: #0f1429;
   --accent-gold: #d4af37;
   --accent-glow: #f3e5ab;
   --accent-soft: rgba(212, 175, 55, 0.14);
@@ -23,7 +23,7 @@
   --bg-primary: #fbf8f2;
   --bg-surface: #f5efe4;
   --bg-elevated: #ebe2d0;
-  --bg-glass: rgba(251, 248, 242, 0.88);
+  --bg-glass: #fbf8f2;
   --accent-gold: #c59b27;
   --accent-glow: #8f6b14;
   --accent-soft: rgba(197, 155, 39, 0.14);
@@ -71,8 +71,7 @@
 
 .celestial-glass {
   background-color: var(--bg-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--card-shadow);
 }
 
 .gold-gradient-text {

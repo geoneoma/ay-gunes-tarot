@@ -97,17 +97,26 @@ function PhotoDetectInner() {
         `Optimize edildi: ${compressed.originalKB} KB → ${compressed.compressedKB} KB`
       );
 
-      const res = await fetch("/api/detect-cards", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          imageBase64: compressed.base64,
-          mimeType: compressed.mimeType,
-          expectedSpreadId: selectedSpreadId,
-        }),
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
+      let res: Response;
+      try {
+        res = await fetch("/api/detect-cards", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            imageBase64: compressed.base64,
+            mimeType: compressed.mimeType,
+            expectedSpreadId: selectedSpreadId,
+          }),
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
-      const data = (await res.json()) as {
+      const rawText = await res.text();
+      let data: {
         cards?: Array<{
           cardId: string;
           isReversed: boolean;
@@ -118,7 +127,16 @@ function PhotoDetectInner() {
         suggestedSpreadId?: string;
         layoutSummary?: string;
         error?: string;
-      };
+      } = {};
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          res.ok
+            ? "Sunucudan beklenmeyen bir yanıt alındı."
+            : `Sunucu hatası (${res.status}). Lütfen tekrar dene.`
+        );
+      }
 
       if (!res.ok) {
         throw new Error(data.error || "Kartlar algılanamadı.");
@@ -149,11 +167,17 @@ function PhotoDetectInner() {
       setHasAnalyzed(true);
       triggerRevealChime(soundAndHaptics);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Fotoğraf işlenirken bir hata oluştu."
-      );
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError(
+          "İstek zaman aşımına uğradı. Lütfen tekrar dene."
+        );
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Fotoğraf işlenirken bir hata oluştu."
+        );
+      }
     } finally {
       setDetecting(false);
     }
@@ -594,7 +618,7 @@ function PhotoDetectInner() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm"
             onClick={() => setPickerTarget(null)}
           >
             <motion.div
