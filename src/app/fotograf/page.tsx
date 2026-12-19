@@ -18,8 +18,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { SPREADS, getPositionLabel, getSpreadById } from "@/data/spreads";
-import { TAROT_DECK, TarotCard, getCardById } from "@/data/tarot-deck";
+import { getPositionLabel, getSpreadById, getSpreadsForDeck } from "@/data/spreads";
+import { DeckType, getAnyCardById, getDeckCards } from "@/data/decks";
+import { TarotCard } from "@/data/tarot-deck";
 import { useReading } from "@/context/ReadingContext";
 import { useSettings } from "@/context/SettingsContext";
 import { compressImageForVision } from "@/lib/image-compress";
@@ -38,9 +39,20 @@ function PhotoDetectInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialSpreadParam = searchParams.get("spread") || "auto";
+  const initialDeckParam = searchParams.get("deck");
 
-  const { question, setQuestion, startNewReading } = useReading();
+  const { activeDeck, question, setQuestion, startNewReading } = useReading();
   const { soundAndHaptics } = useSettings();
+
+  const [deckType, setDeckType] = useState<DeckType>(
+    initialDeckParam === "katina" || initialDeckParam === "tarot"
+      ? initialDeckParam
+      : activeDeck
+  );
+  const isKatina = deckType === "katina";
+
+  const deckSpreads = useMemo(() => getSpreadsForDeck(deckType), [deckType]);
+  const currentDeckCards = useMemo(() => getDeckCards(deckType), [deckType]);
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -60,25 +72,45 @@ function PhotoDetectInner() {
   const [pickerTarget, setPickerTarget] = useState<"add" | number | null>(null);
   const [pickerQuery, setPickerQuery] = useState("");
 
+  const handleSwitchDeck = (nextDeck: DeckType) => {
+    if (nextDeck === deckType) return;
+    triggerTapFeedback(soundAndHaptics);
+    setDeckType(nextDeck);
+    setSelectedSpreadId("auto");
+    setDetectedCards([]);
+    setLayoutSummary(null);
+    setHasAnalyzed(false);
+    setError(null);
+  };
+
   const filteredDeck = useMemo(() => {
     const q = pickerQuery.trim().toLowerCase();
-    if (!q) return TAROT_DECK;
-    return TAROT_DECK.filter(
+    if (!q) return currentDeckCards;
+    return currentDeckCards.filter(
       (c) =>
         c.nameTr.toLowerCase().includes(q) ||
         c.nameEn.toLowerCase().includes(q) ||
-        c.numeral.toLowerCase().includes(q)
+        c.numeral.toLowerCase().includes(q) ||
+        (c.aliases?.some((a) => a.toLowerCase().includes(q)) ?? false)
     );
-  }, [pickerQuery]);
+  }, [pickerQuery, currentDeckCards]);
 
   const effectiveSpread = useMemo(() => {
     if (selectedSpreadId !== "auto") return getSpreadById(selectedSpreadId);
     const count = detectedCards.length;
+    if (isKatina) {
+      if (count === 1) return getSpreadById("katina-tek-kart");
+      if (count === 3) return getSpreadById("katina-uc-kart");
+      if (count === 5) return getSpreadById("katina-ask");
+      if (count === 7) return getSpreadById("katina-donus");
+      if (count === 9) return getSpreadById("katina-buyuk-sah");
+      return getSpreadById("katina-serbest");
+    }
     if (count === 1) return getSpreadById("tek-kart");
     if (count === 3) return getSpreadById("uc-kart");
     if (count === 10) return getSpreadById("kelt-haci");
     return getSpreadById("serbest");
-  }, [selectedSpreadId, detectedCards.length]);
+  }, [selectedSpreadId, detectedCards.length, isKatina]);
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -106,6 +138,7 @@ function PhotoDetectInner() {
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
           body: JSON.stringify({
+            deckType,
             imageBase64: compressed.base64,
             mimeType: compressed.mimeType,
             expectedSpreadId: selectedSpreadId,
@@ -144,7 +177,7 @@ function PhotoDetectInner() {
 
       const mapped: EditableDetectedCard[] = (data.cards ?? [])
         .map((item, idx) => {
-          const card = getCardById(item.cardId);
+          const card = getAnyCardById(item.cardId);
           if (!card) return null;
           return {
             uid: `${card.id}-${Date.now()}-${idx}`,
@@ -236,6 +269,7 @@ function PhotoDetectInner() {
       selectedSpreadId === "auto" ? effectiveSpread : getSpreadById(selectedSpreadId);
 
     startNewReading({
+      deckType,
       spreadId: finalSpread.id,
       question,
       source: "photo",
@@ -273,7 +307,7 @@ function PhotoDetectInner() {
             Fotoğraftan Kart Tanıma
           </div>
           <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
-            Rider–Waite–Smith
+            {isKatina ? "Katina Aşk Destesi" : "Rider–Waite–Smith"}
           </div>
         </div>
         <div className="w-9" />
@@ -297,6 +331,38 @@ function PhotoDetectInner() {
           onChange={handleFileSelected}
         />
 
+        {/* Deck Switcher */}
+        <div
+          className="celestial-surface rounded-2xl p-1 grid grid-cols-2 gap-1"
+          role="tablist"
+          aria-label="Fotoğraf deste seçimi"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isKatina}
+            onClick={() => handleSwitchDeck("tarot")}
+            className={`py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              !isKatina ? "gold-pill-btn" : ""
+            }`}
+            style={isKatina ? { color: "var(--text-secondary)" } : undefined}
+          >
+            Tarot (RWS)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isKatina}
+            onClick={() => handleSwitchDeck("katina")}
+            className={`py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              isKatina ? "gold-pill-btn" : ""
+            }`}
+            style={!isKatina ? { color: "var(--text-secondary)" } : undefined}
+          >
+            Katina (Orijinal Deste)
+          </button>
+        </div>
+
         {/* Question + Spread Selection */}
         <div className="celestial-surface rounded-2xl p-3.5 space-y-3">
           <div>
@@ -310,7 +376,11 @@ function PhotoDetectInner() {
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Örn: Kariyerimdeki bu değişim neyi işaret ediyor?"
+              placeholder={
+                isKatina
+                  ? "Örn: Aramızdaki mesafenin sebebi ve gidişatı ne?"
+                  : "Örn: Kariyerimdeki bu değişim neyi işaret ediyor?"
+              }
               className="w-full px-3 py-2 rounded-xl text-sm outline-none border"
               style={{
                 backgroundColor: "var(--bg-elevated)",
@@ -338,7 +408,7 @@ function PhotoDetectInner() {
               }}
             >
               <option value="auto">Otomatik Algıla (Önerilen)</option>
-              {SPREADS.map((s) => (
+              {deckSpreads.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} {s.cardCount > 0 ? `(${s.cardCount} kart)` : ""}
                 </option>
@@ -402,9 +472,9 @@ function PhotoDetectInner() {
               En iyi tanıma için ipucu
             </div>
             <p>
-              Kartların tamamını tek karede üstten çek; yansıma ve gölgeyi azalt.
-              Düz ve ters duruşları yapay zeka otomatik olarak ayırt eder, ardından
-              onay ekranında tek dokunuşla düzeltebilirsin.
+              {isKatina
+                ? "Orijinal basılı Katina destesi kartlarını tek karede üstten çek; isimleri, elementleri ve düz/ters yönleri otomatik algılanır. Onay ekranında dilediğin kartı kolayca değiştirebilirsin."
+                : "Kartların tamamını tek karede üstten çek; yansıma ve gölgeyi azalt. Düz ve ters duruşları yapay zeka otomatik olarak ayırt eder, ardından onay ekranında tek dokunuşla düzeltebilirsin."}
             </p>
           </div>
         )}

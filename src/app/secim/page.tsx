@@ -12,7 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { getPositionLabel, getSpreadById } from "@/data/spreads";
-import { TAROT_DECK, TarotCard } from "@/data/tarot-deck";
+import { DeckType, getDeckCards } from "@/data/decks";
+import { TarotCard } from "@/data/tarot-deck";
 import { DrawnCardItem, useReading } from "@/context/ReadingContext";
 import { useSettings } from "@/context/SettingsContext";
 import {
@@ -28,8 +29,8 @@ interface DeckCandidate {
   isReversed: boolean;
 }
 
-function shuffleDeck(allowReversed: boolean): DeckCandidate[] {
-  const arr = [...TAROT_DECK];
+function shuffleDeck(deckType: DeckType, allowReversed: boolean): DeckCandidate[] {
+  const arr = [...getDeckCards(deckType)];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -45,6 +46,9 @@ function CardSelectionInner() {
   const searchParams = useSearchParams();
   const spreadId = searchParams.get("spread") || "uc-kart";
   const spread = useMemo(() => getSpreadById(spreadId), [spreadId]);
+  const deckParam = searchParams.get("deck");
+  const deckType: DeckType =
+    deckParam === "katina" || deckParam === "tarot" ? deckParam : spread.deck;
 
   const { question, startNewReading } = useReading();
   const { soundAndHaptics, allowReversed } = useSettings();
@@ -55,10 +59,10 @@ function CardSelectionInner() {
   const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
-    setDeck(shuffleDeck(allowReversed));
+    setDeck(shuffleDeck(deckType, allowReversed));
     setSelected([]);
     setCenterIndex(12);
-  }, [spreadId, allowReversed]);
+  }, [spreadId, deckType, allowReversed]);
 
   const targetCount = spread.cardCount || 3;
   const isComplete = selected.length >= targetCount;
@@ -112,6 +116,7 @@ function CardSelectionInner() {
 
     const allCards = [...selected, ...extra];
     startNewReading({
+      deckType,
       spreadId: spread.id,
       question,
       source: "digital",
@@ -124,6 +129,7 @@ function CardSelectionInner() {
     if (!isComplete) return;
     triggerTapFeedback(soundAndHaptics);
     startNewReading({
+      deckType,
       spreadId: spread.id,
       question,
       source: "digital",
@@ -161,7 +167,7 @@ function CardSelectionInner() {
 
         <div className="text-center">
           <div className="text-sm font-semibold font-serif-celestial">
-            Kart Seçme
+            {deckType === "katina" ? "Katina Kart Seçme" : "Kart Seçme"}
           </div>
           <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
             {spread.shortName}
@@ -248,7 +254,7 @@ function CardSelectionInner() {
                     className="absolute w-28 h-44 rounded-xl focus:outline-none cursor-pointer"
                     aria-label="Kapalı tarot kartı seç"
                   >
-                    <TarotCardBack className="w-full h-full shadow-2xl" />
+                    <TarotCardBack deck={deckType} className="w-full h-full shadow-2xl" />
                   </motion.button>
                 );
               })}

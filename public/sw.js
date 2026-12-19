@@ -1,4 +1,4 @@
-const CACHE_NAME = "ay-gunes-tarot-v1";
+const CACHE_NAME = "ay-gunes-tarot-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -23,8 +23,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for static card artwork and PWA icons
-  if (url.pathname.startsWith("/cards/") || url.pathname.startsWith("/icons/")) {
+  // Cache-first for static card artwork (Tarot & Katina) and PWA icons
+  if (
+    url.pathname.startsWith("/cards/") ||
+    url.pathname.startsWith("/katina/") ||
+    url.pathname.startsWith("/icons/")
+  ) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);

@@ -1,8 +1,12 @@
+export type DeckType = "tarot" | "katina";
 export type ArcanaType = "major" | "minor";
 export type SuitType = "major" | "wands" | "cups" | "swords" | "pentacles";
 
 export interface TarotCard {
   id: string;
+  deck?: DeckType;
+  categoryLabel?: string;
+  aliases?: string[];
   nameTr: string;
   nameEn: string;
   numeral: string;

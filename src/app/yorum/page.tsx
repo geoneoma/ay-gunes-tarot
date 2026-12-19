@@ -26,6 +26,7 @@ import { TarotCardImage } from "@/components/TarotCardImage";
 export default function InterpretationPage() {
   const router = useRouter();
   const {
+    deckType,
     spreadId,
     question,
     cards,
@@ -48,6 +49,7 @@ export default function InterpretationPage() {
   const [followUpError, setFollowUpError] = useState<string | null>(null);
   const [zoomedCard, setZoomedCard] = useState<DrawnCardItem | null>(null);
   const [celticGridView, setCelticGridView] = useState(false);
+  const [shahGridView, setShahGridView] = useState(false);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const fetchedKeyRef = useRef<string | null>(null);
@@ -72,6 +74,7 @@ export default function InterpretationPage() {
           signal: controller.signal,
           body: JSON.stringify({
             mode: "initial",
+            deckType,
             spreadId,
             question,
             cards: cards.map((c) => ({
@@ -153,6 +156,7 @@ export default function InterpretationPage() {
           signal: controller.signal,
           body: JSON.stringify({
             mode: "followup",
+            deckType,
             spreadId,
             question,
             cards: cards.map((c) => ({
@@ -273,6 +277,15 @@ export default function InterpretationPage() {
           >
             <LayoutGrid className="w-4 h-4" style={{ color: "var(--accent-gold)" }} />
           </button>
+        ) : spread.id === "katina-buyuk-sah" && cards.length === 9 ? (
+          <button
+            type="button"
+            onClick={() => setShahGridView((v) => !v)}
+            className="w-9 h-9 rounded-full flex items-center justify-center celestial-surface cursor-pointer"
+            title="3×3 Şah düzeni"
+          >
+            <LayoutGrid className="w-4 h-4" style={{ color: "var(--accent-gold)" }} />
+          </button>
         ) : (
           <button
             type="button"
@@ -299,7 +312,32 @@ export default function InterpretationPage() {
         )}
 
         {/* Cards Showcase */}
-        {celticGridView && cards.length === 10 ? (
+        {shahGridView && cards.length === 9 ? (
+          <div className="celestial-surface rounded-2xl p-3 space-y-2.5">
+            <div className="text-[11px] text-center font-medium" style={{ color: "var(--accent-gold)" }}>
+              Büyük Katina / Şah 3×3 Düzeni
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {cards.map((item, idx) => (
+                <div key={`${item.card.id}-${idx}`} className="flex flex-col items-center text-center gap-1">
+                  <TarotCardImage
+                    card={item.card}
+                    isReversed={item.isReversed}
+                    showReversedBadge={false}
+                    onClick={() => {
+                      triggerTapFeedback(soundAndHaptics);
+                      setZoomedCard(item);
+                    }}
+                    className="w-full"
+                  />
+                  <span className="text-[9px] leading-tight line-clamp-1" style={{ color: "var(--accent-gold)" }}>
+                    {idx + 1}. {item.positionName}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : celticGridView && cards.length === 10 ? (
           <div className="celestial-surface rounded-2xl p-3 space-y-2">
             <div className="text-[11px] text-center" style={{ color: "var(--accent-gold)" }}>
               Kelt Haçı Masadaki Düzen
@@ -697,6 +735,18 @@ export default function InterpretationPage() {
               </div>
 
               <div className="space-y-1.5">
+                {zoomedCard.card.categoryLabel && (
+                  <span
+                    className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-medium border"
+                    style={{
+                      backgroundColor: "var(--accent-soft)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--accent-gold)",
+                    }}
+                  >
+                    {zoomedCard.card.categoryLabel}
+                  </span>
+                )}
                 <h4 className="text-lg font-semibold font-serif-celestial">
                   {zoomedCard.card.numeral} • {zoomedCard.card.nameTr}
                   {zoomedCard.isReversed ? " (Ters)" : ""}

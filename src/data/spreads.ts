@@ -1,3 +1,5 @@
+import type { DeckType } from "./tarot-deck";
+
 export type SpreadIconKey =
   | "single"
   | "three"
@@ -9,6 +11,8 @@ export type SpreadIconKey =
   | "mind"
   | "career"
   | "horseshoe"
+  | "return"
+  | "shah"
   | "free";
 
 export interface SpreadPosition {
@@ -19,6 +23,7 @@ export interface SpreadPosition {
 
 export interface SpreadDefinition {
   id: string;
+  deck: DeckType;
   name: string;
   shortName: string;
   subtitle: string;
@@ -30,8 +35,10 @@ export interface SpreadDefinition {
 }
 
 export const SPREADS: SpreadDefinition[] = [
+  // ==================== TAROT SPREADS ====================
   {
     id: "tek-kart",
+    deck: "tarot",
     name: "Tek Kart Açılımı",
     shortName: "Tek Kart",
     subtitle: "Anlık Odak",
@@ -49,6 +56,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "uc-kart",
+    deck: "tarot",
     name: "Üç Kart Açılımı",
     shortName: "Üç Kart",
     subtitle: "Geçmiş • Şimdi • Gelecek",
@@ -76,6 +84,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "kelt-haci",
+    deck: "tarot",
     name: "Kelt Haçı Açılımı",
     shortName: "Kelt Haçı",
     subtitle: "10 Kartlık Derin Analiz",
@@ -98,6 +107,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "ask-iliski",
+    deck: "tarot",
     name: "Aşk & İlişki Açılımı",
     shortName: "Aşk & İlişki",
     subtitle: "5 Kartlık Bağ Analizi",
@@ -115,6 +125,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "karar-iki-secenek",
+    deck: "tarot",
     name: "Karar / İki Seçenek Açılımı",
     shortName: "Karar & İki Seçenek",
     subtitle: "5 Kartlık Yol Ayrımı",
@@ -132,6 +143,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "haftalik",
+    deck: "tarot",
     name: "Haftalık Rehberlik",
     shortName: "Haftalık",
     subtitle: "7 Günlük Akış",
@@ -151,6 +163,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "aylik",
+    deck: "tarot",
     name: "Aylık Döngü Açılımı",
     shortName: "Aylık",
     subtitle: "5 Kartlık Ay Haritası",
@@ -168,6 +181,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "zihin-beden-ruh",
+    deck: "tarot",
     name: "Zihin – Beden – Ruh",
     shortName: "Zihin • Beden • Ruh",
     subtitle: "3 Kartlık İçsel Denge",
@@ -183,6 +197,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "kariyer-yol",
+    deck: "tarot",
     name: "Kariyer & Yön Açılımı",
     shortName: "Kariyer & Yön",
     subtitle: "4 Kartlık İş ve Üretim",
@@ -199,6 +214,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "at-nali",
+    deck: "tarot",
     name: "At Nalı Açılımı",
     shortName: "At Nalı",
     subtitle: "7 Kartlık Kapsamlı Bakış",
@@ -218,6 +234,7 @@ export const SPREADS: SpreadDefinition[] = [
   },
   {
     id: "serbest",
+    deck: "tarot",
     name: "Serbest Masa Açılımı",
     shortName: "Serbest Açılım",
     subtitle: "Fotoğraftan Dinamik Dizilim",
@@ -227,10 +244,139 @@ export const SPREADS: SpreadDefinition[] = [
     icon: "free",
     positions: [],
   },
+
+  // ==================== KATİNA SPREADS ====================
+  {
+    id: "katina-tek-kart",
+    deck: "katina",
+    name: "Katina Tek Kart",
+    shortName: "Tek Kart",
+    subtitle: "Günün İlişki Mesajı",
+    description: "Aşk ve ilişki enerjin için tek kartta yalın ve doğrudan Katina mesajı.",
+    cardCount: 1,
+    featured: true,
+    icon: "single",
+    positions: [
+      {
+        index: 1,
+        name: "Günün İlişki Mesajı",
+        description: "Bugün kalbindeki meseleyle ilgili öne çıkan ana işaret.",
+      },
+    ],
+  },
+  {
+    id: "katina-uc-kart",
+    deck: "katina",
+    name: "Katina 3 Kart Açılımı",
+    shortName: "3 Kart",
+    subtitle: "Geçmiş • Şimdi • Gelecek",
+    description: "İlişkinin köklerini, mevcut duygusal havasını ve yakın gidişatını özetler.",
+    cardCount: 3,
+    featured: true,
+    icon: "three",
+    positions: [
+      {
+        index: 1,
+        name: "Geçmiş",
+        description: "İlişkiyi bugüne getiren geçmiş duygusal izler ve olaylar.",
+      },
+      {
+        index: 2,
+        name: "Şimdi",
+        description: "Şu an aranızda dönen enerji ve temel durum.",
+      },
+      {
+        index: 3,
+        name: "Gelecek",
+        description: "Mevcut niyetler sürerse belirecek yakın gelişme.",
+      },
+    ],
+  },
+  {
+    id: "katina-ask",
+    deck: "katina",
+    name: "Katina Aşk Açılımı",
+    shortName: "Aşk Açılımı",
+    subtitle: "5 Kartlık Duygu Haritası",
+    description: "Aklındaki kişinin duygularını, niyetini, aradaki engeli, gizli kalanı ve gidişatı inceler.",
+    cardCount: 5,
+    featured: true,
+    icon: "love",
+    positions: [
+      { index: 1, name: "Onun Duyguları", description: "Karşı tarafın sana karşı hissettiği temel duygu." },
+      { index: 2, name: "Niyeti", description: "Sana ve ilişkiye dair gerçek yaklaşımı veya planı." },
+      { index: 3, name: "Engel", description: "Aranızda duran sorun, korku veya mesafe sebebi." },
+      { index: 4, name: "Gizli Kalan", description: "Söylenmeyen, perde arkasında kalan duygu veya etken." },
+      { index: 5, name: "Gidişat", description: "Bu bağın önümüzdeki dönemde izleyeceği olası yön." },
+    ],
+  },
+  {
+    id: "katina-donus",
+    deck: "katina",
+    name: "İlişki & Eski Sevgili / Dönüş",
+    shortName: "Eski Sevgili / Dönüş",
+    subtitle: "7 Kartlık Derin İnceleme",
+    description: "Uzaklaşma sebebini, karşı tarafın güncel hislerini, dönüş engelini ve iletişim ihtimalini açığa çıkarır.",
+    cardCount: 7,
+    featured: true,
+    icon: "return",
+    positions: [
+      { index: 1, name: "Geçmişteki Bağ", description: "Sizi bir araya getiren ve ayakta tutan temel bağ." },
+      { index: 2, name: "Ayrılık / Mesafe Sebebi", description: "Araya mesafe sokan asıl kırılma noktası." },
+      { index: 3, name: "Onun Şu Anki Hisleri", description: "Şu an sana dair içinde taşıdığı duygusal hal." },
+      { index: 4, name: "Aklından Geçenler", description: "Seninle ve geçmişle ilgili düşünceleri." },
+      { index: 5, name: "Dönüşün Önündeki Engel", description: "Adım atmasını zorlaştıran içsel veya dışsal engel." },
+      { index: 6, name: "Yakın Adım / İletişim", description: "Yakın dönemde beklenen haber veya yaklaşım." },
+      { index: 7, name: "Olası Seyir", description: "Bu bağın nasıl bir dengeye oturabileceği." },
+    ],
+  },
+  {
+    id: "katina-buyuk-sah",
+    deck: "katina",
+    name: "Büyük Katina / Şah Açılımı",
+    shortName: "Büyük Katina / Şah",
+    subtitle: "9 Kartlık İlişki Röntgeni",
+    description: "3×3 şah düzeninde ilişkinin kalbini, her iki tarafın enerjisini, gizli etkenleri ve nihai gidişatı inceler.",
+    cardCount: 9,
+    featured: false,
+    icon: "shah",
+    positions: [
+      { index: 1, name: "İlişkinin Kalbi", description: "Şu an ilişkinin merkezinde atan ana tema." },
+      { index: 2, name: "Senin Enerjin", description: "Senin bu bağdaki duruşun, beklentin ve ihtiyacın." },
+      { index: 3, name: "Onun Enerjisi", description: "Karşı tarafın ruh hali ve yaklaşım biçimi." },
+      { index: 4, name: "Ortak Çekim & Tutku", description: "İkinizi birbirine bağlayan çekim ve uyum." },
+      { index: 5, name: "Gizli Etken / 3. Faktör", description: "Gözden kaçan dış etki, çevre veya saklı durum." },
+      { index: 6, name: "Geçmişin Gölgesi", description: "Hâlâ etkisini sürdüren geçmiş deneyim." },
+      { index: 7, name: "Yakın Gelecek", description: "Kısa vadede belirecek gelişme ve haberler." },
+      { index: 8, name: "Rehber Tavsiye", description: "Bu süreçte senin için en sağlıklı tutum." },
+      { index: 9, name: "Nihai Gidişat", description: "Tüm kartların birleştiği olası sonuç tablosu." },
+    ],
+  },
+  {
+    id: "katina-serbest",
+    deck: "katina",
+    name: "Serbest Katina Açılımı",
+    shortName: "Serbest Katina",
+    subtitle: "Fotoğraftan Dinamik Dizilim",
+    description: "Masaya dizilen fiziksel Katina kartlarının sayısına göre uyarlanan serbest dizilim.",
+    cardCount: 0,
+    featured: false,
+    icon: "free",
+    positions: [],
+  },
 ];
 
-export const FEATURED_SPREADS = SPREADS.filter((s) => s.featured);
-export const OTHER_SPREADS = SPREADS.filter((s) => !s.featured && s.id !== "serbest");
+export const FEATURED_SPREADS = SPREADS.filter((s) => s.deck === "tarot" && s.featured);
+export const OTHER_SPREADS = SPREADS.filter(
+  (s) => s.deck === "tarot" && !s.featured && s.id !== "serbest"
+);
+export const KATINA_SPREADS = SPREADS.filter(
+  (s) => s.deck === "katina" && s.id !== "katina-serbest"
+);
+
+export function getSpreadsForDeck(deck: DeckType): SpreadDefinition[] {
+  return SPREADS.filter((s) => s.deck === deck);
+}
 
 export function getSpreadById(id: string): SpreadDefinition {
   return SPREADS.find((s) => s.id === id) ?? SPREADS[0];

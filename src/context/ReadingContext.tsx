@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState } from "react";
-import { TarotCard } from "@/data/tarot-deck";
+import { DeckType, TarotCard } from "@/data/tarot-deck";
 
 export interface DrawnCardItem {
   card: TarotCard;
@@ -33,6 +33,9 @@ export interface ChatMessage {
 export type ReadingSource = "digital" | "auto" | "photo" | "daily";
 
 interface ReadingContextValue {
+  activeDeck: DeckType;
+  setActiveDeck: (deck: DeckType) => void;
+  deckType: DeckType;
   spreadId: string;
   question: string;
   source: ReadingSource;
@@ -43,6 +46,7 @@ interface ReadingContextValue {
   suggestedFollowUps: string[];
   setQuestion: (q: string) => void;
   startNewReading: (params: {
+    deckType?: DeckType;
     spreadId: string;
     question?: string;
     source: ReadingSource;
@@ -58,6 +62,8 @@ interface ReadingContextValue {
 const ReadingContext = createContext<ReadingContextValue | null>(null);
 
 export function ReadingProvider({ children }: { children: React.ReactNode }) {
+  const [activeDeck, setActiveDeck] = useState<DeckType>("tarot");
+  const [deckType, setDeckType] = useState<DeckType>("tarot");
   const [spreadId, setSpreadId] = useState<string>("uc-kart");
   const [question, setQuestion] = useState<string>("");
   const [source, setSource] = useState<ReadingSource>("digital");
@@ -68,6 +74,10 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
   const [suggestedFollowUps, setSuggestedFollowUps] = useState<string[]>([]);
 
   const startNewReading: ReadingContextValue["startNewReading"] = (params) => {
+    const resolvedDeck =
+      params.deckType ??
+      (params.cards[0]?.card.id.startsWith("katina-") ? "katina" : activeDeck);
+    setDeckType(resolvedDeck);
     setSpreadId(params.spreadId);
     if (params.question !== undefined) {
       setQuestion(params.question);
@@ -100,6 +110,9 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
   return (
     <ReadingContext.Provider
       value={{
+        activeDeck,
+        setActiveDeck,
+        deckType,
         spreadId,
         question,
         source,

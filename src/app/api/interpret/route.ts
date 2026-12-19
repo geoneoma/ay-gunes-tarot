@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSpreadById } from "@/data/spreads";
-import { getCardById } from "@/data/tarot-deck";
+import { DeckType, getAnyCardById, inferDeckFromCardId } from "@/data/decks";
 import { isRequestAuthorized } from "@/lib/access-guard";
 import { runGeminiStructuredJson } from "@/lib/gemini";
 
@@ -14,6 +14,7 @@ interface CardPayload {
 
 interface InterpretRequest {
   mode: "initial" | "followup";
+  deckType?: DeckType;
   spreadId: string;
   question?: string;
   cards: CardPayload[];
@@ -37,7 +38,7 @@ const INITIAL_SCHEMA = {
   properties: {
     title: {
       type: "string",
-      description: "Açılıma özel kısa, şiirsel olmayan sade Türkçe başlık.",
+      description: "Açılıma özel kısa, sade Türkçe başlık.",
     },
     coreMessage: {
       type: "string",
@@ -64,7 +65,7 @@ const INITIAL_SCHEMA = {
     innerGuidance: {
       type: "string",
       description:
-        "Kullanıcının günlük hayatında uygulayabileceği yapıcı, güçlendirici içsel rehberlik ve somut bakış açısı (2-3 cümle).",
+        "Kullanıcının günlük hayatında veya ilişkisinde uygulayabileceği yapıcı, güçlendirici içsel rehberlik (2-3 cümle).",
     },
     suggestedFollowUps: {
       type: "array",
@@ -98,7 +99,7 @@ const FOLLOWUP_SCHEMA = {
   required: ["answer", "suggestedFollowUps"],
 };
 
-const SYSTEM_INSTRUCTION = `Sen Ay & Güneş Tarot uygulamasının rehber yorumcususun.
+const TAROT_SYSTEM_INSTRUCTION = `Sen Ay & Güneş Tarot uygulamasının rehber yorumcususun.
 Tarzın:
 - Ağdalı, eski, kehanetçi veya korkutucu mistik klişelerden ("büyük kısmet kapında", "kara bulutlar çöküyor", "kaderin ağları" gibi) KESİNLİKLE uzak dur.
 - Modern, duru, sıcak, empatik, psikolojik farkındalık ve öz-yansıtma odaklı bir Türkçe kullan.
@@ -106,6 +107,16 @@ Tarzın:
 - Rider-Waite-Smith sembolizmine gerektiğinde zarifçe değin ama okuru boğma; somut ve anlaşılır kal.
 - Ters gelen kartları "kötü/uğursuz" diye etiketleme; içe dönük enerji, gecikme, fark edilmeyi bekleyen blokaj veya aşırı uç şeklinde yapıcı biçimde yorumla.
 - Her zaman kullanıcının sorduğu soruya (varsa) ve açılım pozisyonlarının anlamlarına doğrudan bağlan.`;
+
+const KATINA_SYSTEM_INSTRUCTION = `Sen Ay & Güneş uygulamasının Katina Aşk Destesi rehber yorumcususun.
+Katina uzmanlığın:
+- Katina destesi özellikle aşk, tutku, iletişim, güven, mesafe, dönüş ihtimali ve ilişki dinamiklerine odaklanır.
+- Element ruhlarını (Yakut/Ateş: tutku ve irade, Zümrüt/Su: derin duygu ve şifa, Elmas/Hava: zihin ve iletişim, Abanoz/Toprak: sabır, güven ve sorumluluk) ilişkideki enerjiler, kişilik özellikleri veya üçüncü kişi etkileri olarak doğal biçimde açıkla.
+- Büyücü ruhları (Attart = şans ve koruyucu enerji; Valide = dış etken, kıskançlık veya sınır koruma ihtiyacı) ve desenli sembol kartları (Yüzük, Mektup, Tilki, Yatağan, Güneş, Çapa, Deve vb.) arasındaki kombinasyonları anlamlı bir ilişki hikayesi içinde birleştir.
+Tarzın:
+- Ağdalı fal klişelerinden veya korku salan kesin kehanetlerden ("kesin döner", "büyü yapılmış", "kesin aldatıyor") KESİNLİKLE kaçın.
+- Modern, sıcak, dürüst, empatik ve öz-değer koruyucu bir Türkçe kullan; kullanıcının kendi duygularını ve sınırlarını güçlendir.
+- Ters gelen kartları felaket gibi değil; yumuşayan gerilim, gecikme, içe çekilme veya fark edilmeyi bekleyen ilişki dinamiği olarak yapıcı biçimde yorumla.`;
 
 export async function POST(req: Request) {
   if (!(await isRequestAuthorized())) {
@@ -133,16 +144,25 @@ export async function POST(req: Request) {
     );
   }
 
+  const deckType: DeckType =
+    body.deckType ?? inferDeckFromCardId(cards[0]?.cardId);
+  const systemInstruction =
+    deckType === "katina" ? KATINA_SYSTEM_INSTRUCTION : TAROT_SYSTEM_INSTRUCTION;
+
   const spread = getSpreadById(spreadId);
   const formattedCards = cards
     .map((item, index) => {
-      const card = getCardById(item.cardId);
-      const cardNameTr = card ? `${card.nameTr} (${card.nameEn})` : item.cardId;
+      const card = getAnyCardById(item.cardId);
+      const cardLabel = card
+        ? deckType === "katina"
+          ? `${card.nameTr}${card.categoryLabel ? ` [${card.categoryLabel}]` : ""}`
+          : `${card.nameTr} (${card.nameEn})`
+        : item.cardId;
       const orientation = item.isReversed ? "TERS (Baş Aşağı)" : "DÜZ";
       const keywords = card
         ? (item.isReversed ? card.keywordsReversed : card.keywordsUpright).join(", ")
         : "";
-      return `${index + 1}. Pozisyon: ${item.positionName} | Kart: ${cardNameTr} | Yön: ${orientation}${
+      return `${index + 1}. Pozisyon: ${item.positionName} | Kart: ${cardLabel} | Yön: ${orientation}${
         keywords ? ` | Anahtar Kavramlar: ${keywords}` : ""
       }`;
     })
@@ -164,6 +184,7 @@ export async function POST(req: Request) {
         .join("\n");
 
       const prompt = [
+        `Deste: ${deckType === "katina" ? "Katina Aşk Destesi" : "Rider-Waite-Smith Tarot"}`,
         `Açılım Türü: ${spread.name}`,
         `Kullanıcının İlk Sorusu: ${question?.trim() || "Genel rehberlik / niyet belirtilmedi"}`,
         "",
@@ -187,7 +208,7 @@ export async function POST(req: Request) {
         suggestedFollowUps: string[];
       }>({
         parts: [{ type: "text", text: prompt }],
-        systemInstruction: SYSTEM_INSTRUCTION,
+        systemInstruction,
         schema: FOLLOWUP_SCHEMA,
       });
 
@@ -198,8 +219,9 @@ export async function POST(req: Request) {
     }
 
     const initialPrompt = [
+      `Deste: ${deckType === "katina" ? "Katina Aşk Destesi" : "Rider-Waite-Smith Tarot"}`,
       `Açılım Türü: ${spread.name} (${spread.subtitle})`,
-      `Kullanıcının Sorusu / Odağı: ${question?.trim() || "Genel bakış ve günlük rehberlik"}`,
+      `Kullanıcının Sorusu / Odağı: ${question?.trim() || "Genel bakış ve ilişki rehberliği"}`,
       "",
       "Çekilen / Algılanan Kartlar:",
       formattedCards,
@@ -210,7 +232,7 @@ export async function POST(req: Request) {
 
     const parsed = await runGeminiStructuredJson<Record<string, unknown>>({
       parts: [{ type: "text", text: initialPrompt }],
-      systemInstruction: SYSTEM_INSTRUCTION,
+      systemInstruction,
       schema: INITIAL_SCHEMA,
     });
     return NextResponse.json(parsed);

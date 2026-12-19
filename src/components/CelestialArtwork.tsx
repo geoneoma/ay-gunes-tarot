@@ -2,6 +2,7 @@
 
 import React from "react";
 import { SpreadIconKey } from "@/data/spreads";
+import { DeckType } from "@/data/tarot-deck";
 import { useSettings } from "@/context/SettingsContext";
 
 export function SunMoonEmblem({ className = "w-8 h-8" }: { className?: string }) {
@@ -44,9 +45,107 @@ export function SunMoonEmblem({ className = "w-8 h-8" }: { className?: string })
   );
 }
 
-export function TarotCardBack({ className = "w-full h-full" }: { className?: string }) {
+export function TarotCardBack({
+  className = "w-full h-full",
+  deck = "tarot",
+}: {
+  className?: string;
+  deck?: DeckType;
+}) {
   const { resolvedTheme } = useSettings();
   const isDark = resolvedTheme === "dark";
+  const isKatina = deck === "katina";
+
+  if (isKatina) {
+    return (
+      <div
+        className={`relative overflow-hidden rounded-xl border transition-colors duration-300 ${className}`}
+        style={{
+          backgroundColor: "#0D132B",
+          borderColor: "#D4AF37",
+          boxShadow: isDark
+            ? "inset 0 0 0 3px #0D132B, inset 0 0 0 4px rgba(212,175,55,0.55)"
+            : "inset 0 0 0 3px #F5EFE4, inset 0 0 0 4.5px rgba(197,155,39,0.75)",
+        }}
+      >
+        <svg
+          viewBox="0 0 180 280"
+          className="w-full h-full"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id="katinaBackGlow" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stopColor="#1D2752" />
+              <stop offset="100%" stopColor="#0A0F24" />
+            </radialGradient>
+            <linearGradient id="katinaFoil" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#F5E6B3" />
+              <stop offset="50%" stopColor="#D4AF37" />
+              <stop offset="100%" stopColor="#A67D1B" />
+            </linearGradient>
+          </defs>
+          <rect width="180" height="280" fill="url(#katinaBackGlow)" />
+          <rect
+            x="10"
+            y="10"
+            width="160"
+            height="260"
+            rx="10"
+            fill="none"
+            stroke="url(#katinaFoil)"
+            strokeWidth="1.5"
+          />
+          <rect
+            x="17"
+            y="17"
+            width="146"
+            height="246"
+            rx="7"
+            fill="none"
+            stroke="url(#katinaFoil)"
+            strokeWidth="0.8"
+            strokeDasharray="4 3"
+            opacity="0.7"
+          />
+          {/* Top & bottom crescents */}
+          <path d="M90 30 L93 38 L101 41 L93 44 L90 52 L87 44 L79 41 L87 38 Z" fill="#F3E5AB" opacity="0.85" />
+          <path d="M90 228 L93 236 L101 239 L93 242 L90 250 L87 242 L79 239 L87 236 Z" fill="#F3E5AB" opacity="0.85" />
+          {/* Ornate Katina diamond compass & interlocked moon */}
+          <path
+            d="M90 78 L128 140 L90 202 L52 140 Z"
+            fill="none"
+            stroke="url(#katinaFoil)"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M90 92 L116 140 L90 188 L64 140 Z"
+            fill="none"
+            stroke="url(#katinaFoil)"
+            strokeWidth="0.8"
+            opacity="0.75"
+          />
+          <circle cx="90" cy="140" r="24" fill="none" stroke="url(#katinaFoil)" strokeWidth="1.3" />
+          <circle cx="90" cy="140" r="6" fill="url(#katinaFoil)" />
+          <path
+            d="M90 108 L93 132 L116 140 L93 148 L90 172 L87 148 L64 140 L87 132 Z"
+            fill="url(#katinaFoil)"
+            opacity="0.88"
+          />
+          <g fill="#F3E5AB" opacity="0.65">
+            <circle cx="34" cy="34" r="1.8" />
+            <circle cx="146" cy="34" r="1.8" />
+            <circle cx="34" cy="246" r="1.8" />
+            <circle cx="146" cy="246" r="1.8" />
+            <circle cx="48" cy="100" r="1.2" />
+            <circle cx="132" cy="100" r="1.2" />
+            <circle cx="48" cy="180" r="1.2" />
+            <circle cx="132" cy="180" r="1.2" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -309,6 +408,41 @@ export function SpreadIcon({
             stroke={accent}
             strokeWidth="1.6"
           />
+        </svg>
+      );
+    case "return":
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          <path
+            d="M14 24C14 18.48 18.48 14 24 14C27.5 14 30.6 15.8 32.4 18.5"
+            stroke={stroke}
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+          <path d="M32 12V19H25" stroke={accent} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M34 24C34 29.52 29.52 34 24 34C20.5 34 17.4 32.2 15.6 29.5"
+            stroke={stroke}
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+          <path d="M16 36V29H23" stroke={accent} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="24" cy="24" r="3.5" fill="var(--accent-soft)" stroke={accent} strokeWidth="1.4" />
+        </svg>
+      );
+    case "shah":
+      return (
+        <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
+          {/* 3x3 Shah Grid */}
+          <rect x="9" y="9" width="8" height="8" rx="1.5" stroke={stroke} strokeWidth="1.3" />
+          <rect x="20" y="9" width="8" height="8" rx="1.5" stroke={stroke} strokeWidth="1.3" />
+          <rect x="31" y="9" width="8" height="8" rx="1.5" stroke={stroke} strokeWidth="1.3" />
+          <rect x="9" y="20" width="8" height="8" rx="1.5" stroke={stroke} strokeWidth="1.3" />
+          <rect x="20" y="20" width="8" height="8" rx="1.5" fill="var(--accent-soft)" stroke={accent} strokeWidth="1.7" />
+          <rect x="31" y="20" width="8" height="8" rx="1.5" stroke={stroke} strokeWidth="1.3" />
+          <rect x="9" y="31" width="8" height="8" rx="1.5" stroke={stroke} strokeWidth="1.3" />
+          <rect x="20" y="31" width="8" height="8" rx="1.5" stroke={stroke} strokeWidth="1.3" />
+          <rect x="31" y="31" width="8" height="8" rx="1.5" stroke={stroke} strokeWidth="1.3" />
         </svg>
       );
     default:
